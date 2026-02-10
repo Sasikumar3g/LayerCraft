@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LayerCraft - Image Composition Tool</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+</head>
+<body>
+  <header id="app-header">
+    <div class="header-left">
+      <h1>LayerCraft</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btn-new" class="header-btn" title="New Project">New</button>
+      <button id="btn-save" class="header-btn" title="Save Project">Save</button>
+      <button id="btn-load" class="header-btn" title="Load Project">Load</button>
+      <button id="btn-export" class="header-btn primary" title="Export PNG">Export PNG</button>
+    </div>
+  </header>
+
+  <main id="app-layout">
+    <!-- LEFT SIDEBAR -->
+    <aside id="left-sidebar">
+      <!-- Upload Zone -->
+      <section class="panel">
+        <div class="panel-header">Upload</div>
+        <div class="panel-body">
+          <div id="upload-zone" class="upload-zone">
+            <div class="upload-icon">+</div>
+            <span>Drop images here or click to upload</span>
+            <input type="file" id="file-input" accept="image/*" multiple hidden>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layers List -->
+      <section class="panel layers-panel">
+        <div class="panel-header">
+          Layers
+          <span class="layer-count" id="layer-count">0</span>
+        </div>
+        <div class="panel-body">
+          <ul id="layers-list" class="layers-list"></ul>
+        </div>
+      </section>
+
+      <!-- JSON Viewer -->
+      <section class="panel json-panel">
+        <div class="panel-header">
+          JSON
+          <button id="btn-copy-json" class="icon-btn" title="Copy JSON">Copy</button>
+        </div>
+        <div class="panel-body">
+          <pre id="json-viewer" class="json-viewer"></pre>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER: Canvas -->
+    <section id="canvas-area">
+      <div id="canvas-container">
+        <canvas id="main-canvas"></canvas>
+      </div>
+      <div id="canvas-info">
+        <span id="canvas-size-display">800 x 600</span>
+        <span id="zoom-display">100%</span>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside id="right-sidebar">
+      <section class="panel">
+        <div class="panel-header">Properties</div>
+        <div class="panel-body" id="properties-panel">
+          <div id="no-selection" class="placeholder-text">Select a layer to edit properties</div>
+
+          <div id="props-form" class="props-form" style="display:none">
+            <!-- Layer Name -->
+            <div class="prop-group">
+              <label>Layer Name</label>
+              <input type="text" id="prop-name" class="prop-input" placeholder="Layer name">
+            </div>
+
+            <!-- Position -->
+            <div class="prop-group">
+              <label>Position</label>
+              <div class="prop-row">
+                <div class="prop-field">
+                  <span class="prop-label">X</span>
+                  <input type="number" id="prop-x" class="prop-input small" step="1">
+                </div>
+                <div class="prop-field">
+                  <span class="prop-label">Y</span>
+                  <input type="number" id="prop-y" class="prop-input small" step="1">
+                </div>
+              </div>
+            </div>
+
+            <!-- Size -->
+            <div class="prop-group">
+              <label>Size</label>
+              <div class="prop-row">
+                <div class="prop-field">
+                  <span class="prop-label">W</span>
+                  <input type="number" id="prop-width" class="prop-input small" step="1" min="1">
+                </div>
+                <div class="prop-field">
+                  <span class="prop-label">H</span>
+                  <input type="number" id="prop-height" class="prop-input small" step="1" min="1">
+                </div>
+              </div>
+              <div class="prop-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="prop-lock-ratio" checked>
+                  Lock aspect ratio
+                </label>
+              </div>
+            </div>
+
+            <!-- Rotation -->
+            <div class="prop-group">
+              <label>Rotation</label>
+              <div class="prop-row">
+                <input type="range" id="prop-rotation-slider" class="prop-slider" min="0" max="360" step="1" value="0">
+                <input type="number" id="prop-rotation" class="prop-input tiny" min="0" max="360" step="1">
+                <span class="prop-unit">&deg;</span>
+              </div>
+            </div>
+
+            <!-- Opacity -->
+            <div class="prop-group">
+              <label>Opacity</label>
+              <div class="prop-row">
+                <input type="range" id="prop-opacity-slider" class="prop-slider" min="0" max="100" step="1" value="100">
+                <input type="number" id="prop-opacity" class="prop-input tiny" min="0" max="100" step="1">
+                <span class="prop-unit">%</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Toggle -->
+            <div class="prop-group">
+              <label>Flags</label>
+              <div class="prop-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="prop-dynamic">
+                  Dynamic layer
+                </label>
+              </div>
+              <div class="prop-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="prop-visible" checked>
+                  Visible
+                </label>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="prop-group">
+              <label>Actions</label>
+              <div class="prop-actions">
+                <button id="btn-duplicate" class="action-btn">Duplicate</button>
+                <button id="btn-delete" class="action-btn danger">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Canvas Settings -->
+      <section class="panel">
+        <div class="panel-header">Canvas</div>
+        <div class="panel-body">
+          <div class="prop-group">
+            <div class="prop-row">
+              <div class="prop-field">
+                <span class="prop-label">W</span>
+                <input type="number" id="canvas-width" class="prop-input small" value="800" min="100" max="4096" step="1">
+              </div>
+              <div class="prop-field">
+                <span class="prop-label">H</span>
+                <input type="number" id="canvas-height" class="prop-input small" value="600" min="100" max="4096" step="1">
+              </div>
+            </div>
+            <button id="btn-resize-canvas" class="action-btn" style="margin-top:8px;width:100%">Apply Size</button>
+          </div>
+          <div class="prop-group">
+            <label>Background</label>
+            <div class="prop-row">
+              <input type="color" id="canvas-bg-color" class="prop-color" value="#ffffff">
+              <label class="checkbox-label">
+                <input type="checkbox" id="canvas-transparent">
+                Transparent
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Load Project Modal -->
+  <div id="load-modal" class="modal" style="display:none">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Load Project</h2>
+        <button class="modal-close" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="project-list" class="project-list"></div>
+        <div id="no-projects" class="placeholder-text" style="display:none">No saved projects</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Project Modal -->
+  <div id="save-modal" class="modal" style="display:none">
+    <div class="modal-overlay"></div>
+    <div class="modal-content save-modal-content">
+      <div class="modal-header">
+        <h2>Save Project</h2>
+        <button class="modal-close" id="save-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="prop-group">
+          <label>Project Name</label>
+          <input type="text" id="save-project-name" class="prop-input" placeholder="My Project">
+        </div>
+        <div class="prop-actions" style="margin-top:16px">
+          <button id="btn-save-confirm" class="action-btn primary" style="flex:1">Save</button>
+          <button id="btn-save-cancel" class="action-btn">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
